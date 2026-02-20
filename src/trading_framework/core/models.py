@@ -44,6 +44,7 @@ class OrderRequest:
     symbol: str
     side: Side
     quantity: float
+    reference_price: float | None = None
     order_type: str = "MARKET"
     limit_price: float | None = None
     stop_price: float | None = None
@@ -55,6 +56,8 @@ class OrderResult:
     accepted: bool
     broker_order_id: str | None
     message: str
+    filled_qty: float | None = None
+    fill_price: float | None = None
 
 
 @dataclass(frozen=True)

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from dataclasses import dataclass
 import logging
 from typing import Iterable
 
 from trading_framework.core.interfaces import BrokerAdapter, DataFeed, RiskManager, Strategy
 from trading_framework.core.models import OrderResult, Signal
+from trading_framework.core.portfolio import PortfolioState
 from trading_framework.core.signal_mapper import signal_to_order
 
 
@@ -25,12 +27,14 @@ class TradingEngine:
         risk_manager: RiskManager,
         broker: BrokerAdapter,
         default_order_qty: float,
+        portfolio: PortfolioState | None = None,
     ) -> None:
         self._data_feed = data_feed
         self._strategies = list(strategies)
         self._risk_manager = risk_manager
         self._broker = broker
         self._default_order_qty = default_order_qty
+        self._portfolio = portfolio
         self._stats = EngineStats()
         self._logger = logging.getLogger(self.__class__.__name__)
 
@@ -47,10 +51,12 @@ class TradingEngine:
                     continue
 
                 self._stats.signals_received += 1
-                self._handle_signal(signal)
+                self._handle_signal(signal, bar.close)
 
-    def _handle_signal(self, signal: Signal) -> OrderResult | None:
+    def _handle_signal(self, signal: Signal, reference_price: float | None = None) -> OrderResult | None:
         order = signal_to_order(signal, quantity=self._default_order_qty)
+        if reference_price is not None:
+            order = replace(order, reference_price=reference_price)
         valid, reason = self._risk_manager.validate(order)
         if not valid:
             self._stats.orders_rejected_risk += 1
@@ -61,4 +67,12 @@ class TradingEngine:
         self._stats.orders_submitted += 1
         if not result.accepted:
             self._logger.error("Broker rejected order: %s", result.message)
+        elif self._portfolio is not None and result.fill_price is not None and result.filled_qty is not None:
+            self._portfolio.apply_fill(
+                strategy_id=order.strategy_id or "unknown",
+                symbol=order.symbol,
+                side=order.side,
+                quantity=result.filled_qty,
+                fill_price=result.fill_price,
+            )
         return result

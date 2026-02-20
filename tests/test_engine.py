@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from trading_framework.brokers.paper import PaperBroker
 from trading_framework.core.engine import TradingEngine
 from trading_framework.core.models import MarketDataBar, Signal, SignalAction
+from trading_framework.core.portfolio import PortfolioState
 from trading_framework.risk.basic import BasicRiskManager
 
 
@@ -42,12 +43,14 @@ class OneShotStrategy:
 
 
 def test_engine_submits_order_for_signal():
+    portfolio = PortfolioState()
     engine = TradingEngine(
         data_feed=StubFeed(),
         strategies=[OneShotStrategy()],
-        risk_manager=BasicRiskManager(max_order_qty=1.0),
+        risk_manager=BasicRiskManager(max_order_qty=1.0, portfolio=portfolio),
         broker=PaperBroker(),
         default_order_qty=0.2,
+        portfolio=portfolio,
     )
 
     engine.run()
@@ -55,3 +58,5 @@ def test_engine_submits_order_for_signal():
     assert engine.stats.bars_processed == 3
     assert engine.stats.signals_received == 1
     assert engine.stats.orders_submitted == 1
+    pos = portfolio.get_position("oneshot", "EURUSD")
+    assert pos.quantity == 0.2

@@ -14,4 +14,11 @@ class PaperBroker(BrokerAdapter):
 
     def place_order(self, order: OrderRequest) -> OrderResult:
         self.submitted_orders.append(order)
-        return OrderResult(accepted=True, broker_order_id=str(uuid4()), message="paper fill")
+        fill_price = order.reference_price if order.reference_price is not None else 0.0
+        return OrderResult(
+            accepted=True,
+            broker_order_id=str(uuid4()),
+            message="paper fill",
+            filled_qty=order.quantity,
+            fill_price=fill_price,
+        )

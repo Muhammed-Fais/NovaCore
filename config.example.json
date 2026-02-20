@@ -4,5 +4,7 @@
   "data_path": "data/EURUSD.csv",
   "order_qty": 0.1,
   "max_order_qty": 1.0,
+  "max_symbol_net_qty": 2.0,
+  "max_strategy_net_qty": 1.0,
   "strategy": "sma_cross"
 }

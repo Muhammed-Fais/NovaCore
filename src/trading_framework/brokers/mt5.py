@@ -28,7 +28,7 @@ class MT5Broker(BrokerAdapter):
         side_type = self._mt5.ORDER_TYPE_BUY if order.side == Side.BUY else self._mt5.ORDER_TYPE_SELL
         symbol_tick = self._mt5.symbol_info_tick(order.symbol)
         if symbol_tick is None:
-            return OrderResult(False, None, f"Unknown symbol: {order.symbol}")
+            return OrderResult(False, None, f"Unknown symbol: {order.symbol}", filled_qty=0.0, fill_price=None)
 
         price = symbol_tick.ask if order.side == Side.BUY else symbol_tick.bid
 
@@ -47,8 +47,16 @@ class MT5Broker(BrokerAdapter):
 
         result = self._mt5.order_send(request)
         if result is None:
-            return OrderResult(False, None, f"order_send returned None: {self._mt5.last_error()}")
+            return OrderResult(
+                False, None, f"order_send returned None: {self._mt5.last_error()}", filled_qty=0.0, fill_price=None
+            )
         if result.retcode != self._mt5.TRADE_RETCODE_DONE:
-            return OrderResult(False, str(result.order), f"retcode={result.retcode}")
+            return OrderResult(False, str(result.order), f"retcode={result.retcode}", filled_qty=0.0, fill_price=None)
 
-        return OrderResult(True, str(result.order), "filled")
+        return OrderResult(
+            True,
+            str(result.order),
+            "filled",
+            filled_qty=float(getattr(result, "volume", order.quantity)),
+            fill_price=float(getattr(result, "price", price)),
+        )
