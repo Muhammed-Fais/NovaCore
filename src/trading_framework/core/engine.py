@@ -10,6 +10,7 @@ from trading_framework.core.models import OrderResult, Signal
 from trading_framework.core.order_lifecycle import OrderLifecycleManager
 from trading_framework.core.portfolio import PortfolioState
 from trading_framework.core.signal_mapper import signal_to_order
+from trading_framework.core.trade_ledger import TradeLedger
 
 
 @dataclass
@@ -32,6 +33,7 @@ class TradingEngine:
         default_order_qty: float,
         portfolio: PortfolioState | None = None,
         lifecycle: OrderLifecycleManager | None = None,
+        trade_ledger: TradeLedger | None = None,
     ) -> None:
         self._data_feed = data_feed
         self._strategies = list(strategies)
@@ -40,6 +42,7 @@ class TradingEngine:
         self._default_order_qty = default_order_qty
         self._portfolio = portfolio
         self._lifecycle = lifecycle
+        self._trade_ledger = trade_ledger
         self._stats = EngineStats()
         self._logger = logging.getLogger(self.__class__.__name__)
 
@@ -81,8 +84,26 @@ class TradingEngine:
         if not result.accepted:
             self._stats.orders_rejected_broker += 1
             self._logger.error("Broker rejected order: %s", result.message)
+        realized_pnl = 0.0
+        if (
+            result.accepted
+            and self._trade_ledger is not None
+            and result.fill_price is not None
+            and result.filled_qty is not None
+            and order_id is not None
+        ):
+            fill_result = self._trade_ledger.record_fill(
+                strategy_id=order.strategy_id or "unknown",
+                symbol=order.symbol,
+                side=order.side,
+                quantity=result.filled_qty,
+                price=result.fill_price,
+                order_id=order_id,
+                timestamp=signal.timestamp,
+            )
+            realized_pnl = fill_result.realized_pnl
         if self._lifecycle is not None and order_id is not None:
-            self._lifecycle.apply_broker_result(order_id, result)
+            self._lifecycle.apply_broker_result(order_id, result, realized_pnl=realized_pnl)
         if result.accepted and self._portfolio is not None and result.fill_price is not None and result.filled_qty is not None:
             self._portfolio.apply_fill(
                 strategy_id=order.strategy_id or "unknown",

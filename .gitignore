@@ -28,6 +28,7 @@ dist/
 *.local
 config.strict.json
 runs/
+reports/
 
 # Market data (local datasets; do not commit)
 /data/

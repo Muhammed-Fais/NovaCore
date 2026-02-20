@@ -37,7 +37,7 @@ class OrderLifecycleManager:
         self._orders[order_id] = replace(record, status=OrderStatus.REJECTED_RISK, message=reason)
         self._emit("order_rejected_risk", {"order": self._orders[order_id]})
 
-    def apply_broker_result(self, order_id: str, result: OrderResult) -> None:
+    def apply_broker_result(self, order_id: str, result: OrderResult, realized_pnl: float = 0.0) -> None:
         record = self._orders[order_id]
         filled_qty = float(result.filled_qty or 0.0)
         if result.accepted and filled_qty > 0:
@@ -52,6 +52,7 @@ class OrderLifecycleManager:
             broker_order_id=result.broker_order_id,
             filled_qty=filled_qty,
             fill_price=result.fill_price,
+            realized_pnl=realized_pnl,
             message=result.message,
         )
         self._emit("order_broker_result", {"order": self._orders[order_id]})

@@ -11,11 +11,13 @@ from trading_framework.core.models import MarketDataBar
 class CsvDataFeed:
     """CSV feed with tolerant column parsing for common OHLC schemas."""
 
-    def __init__(self, symbol: str, csv_path: str) -> None:
+    def __init__(self, symbol: str, csv_path: str, sort_ascending: bool = True) -> None:
         self.symbol = symbol
         self.csv_path = Path(csv_path)
+        self.sort_ascending = sort_ascending
 
     def stream(self) -> Iterable[MarketDataBar]:
+        bars: list[MarketDataBar] = []
         with self.csv_path.open("r", newline="") as f:
             sample = f.read(2048)
             f.seek(0)
@@ -28,15 +30,21 @@ class CsvDataFeed:
             for row in reader:
                 normalized = {k.lower(): v for k, v in row.items() if k is not None}
                 ts = self._parse_timestamp(normalized)
-                yield MarketDataBar(
-                    symbol=self.symbol,
-                    timestamp=ts,
-                    open=float(normalized["open"]),
-                    high=float(normalized["high"]),
-                    low=float(normalized["low"]),
-                    close=float(normalized["close"]),
-                    volume=float(normalized.get("volume", 0) or 0),
+                bars.append(
+                    MarketDataBar(
+                        symbol=self.symbol,
+                        timestamp=ts,
+                        open=float(normalized["open"]),
+                        high=float(normalized["high"]),
+                        low=float(normalized["low"]),
+                        close=float(normalized["close"]),
+                        volume=float(normalized.get("volume", 0) or 0),
+                    )
                 )
+
+        if self.sort_ascending:
+            bars.sort(key=lambda bar: bar.timestamp)
+        yield from bars
 
     @staticmethod
     def _parse_timestamp(row: dict[str, str]) -> datetime:

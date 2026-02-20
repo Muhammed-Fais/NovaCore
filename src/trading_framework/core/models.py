@@ -86,6 +86,7 @@ class OrderRecord:
     broker_order_id: str | None = None
     filled_qty: float = 0.0
     fill_price: float | None = None
+    realized_pnl: float = 0.0
     message: str = ""
 
 

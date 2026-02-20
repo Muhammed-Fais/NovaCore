@@ -57,8 +57,14 @@ uv run --no-editable pytest
 5. Run with explicit run id/audit directory (optional):
 
 ```bash
-uv run --no-editable trade-runner --config config.json --run-id run-001 --audit-dir runs
+uv run --no-editable trade-runner --config config.json --run-id run-001 --audit-dir runs --reports-dir reports --initial-capital 10000
 ```
+
+6. Backtest outputs are generated automatically under `reports/`:
+- `<run_id>_orders.csv` (includes per-order realized PnL)
+- `<run_id>_trades.csv`
+- `<run_id>_metrics.json`
+- `<run_id>_underwater.html` (interactive drawdown plot)
 
 ## Available Strategies
 
