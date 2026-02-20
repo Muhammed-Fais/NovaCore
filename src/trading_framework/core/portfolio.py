@@ -70,3 +70,6 @@ class PortfolioState:
 
     def net_qty_by_strategy(self, strategy_id: str) -> float:
         return sum(pos.quantity for (strategy, _sym), pos in self._positions.items() if strategy == strategy_id)
+
+    def snapshot(self) -> dict[tuple[str, str], PositionState]:
+        return dict(self._positions)

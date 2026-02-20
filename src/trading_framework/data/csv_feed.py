@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -40,11 +40,12 @@ class CsvDataFeed:
 
     @staticmethod
     def _parse_timestamp(row: dict[str, str]) -> datetime:
+        # Prefer epoch field when present to avoid local-time DST ambiguity.
+        if "ts_minute" in row and row["ts_minute"]:
+            return datetime.fromtimestamp(int(row["ts_minute"]), tz=timezone.utc)
         if "datetime" in row and row["datetime"]:
             return datetime.fromisoformat(row["datetime"].replace("Z", "+00:00"))
         if "date" in row and row["date"]:
             # Common MT export format, e.g. 2025.01.07 22:38
             return datetime.strptime(row["date"], "%Y.%m.%d %H:%M")
-        if "ts_minute" in row and row["ts_minute"]:
-            return datetime.fromtimestamp(int(row["ts_minute"]))
         raise KeyError("No supported timestamp field found (datetime/date/ts_minute)")

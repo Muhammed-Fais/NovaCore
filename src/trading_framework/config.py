@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,7 @@ class FrameworkConfig:
     max_symbol_net_qty: float | None
     max_strategy_net_qty: float | None
     strategy: str
+    strategy_params: dict[str, Any] = field(default_factory=dict)
 
 
     @staticmethod
@@ -33,4 +35,5 @@ class FrameworkConfig:
                 float(raw["max_strategy_net_qty"]) if raw.get("max_strategy_net_qty") is not None else None
             ),
             strategy=raw["strategy"],
+            strategy_params=dict(raw.get("strategy_params", {})),
         )

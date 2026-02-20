@@ -30,4 +30,5 @@ config.strict.json
 runs/
 
 # Market data (local datasets; do not commit)
-data/
+/data/
+scripts/

@@ -37,7 +37,8 @@ uv sync --extra dev --no-editable
   "data_path": "data/EURUSD.csv",
   "order_qty": 0.1,
   "max_order_qty": 1.0,
-  "strategy": "sma_cross"
+  "strategy": "sma_cross",
+  "strategy_params": { "fast": 5, "slow": 20 }
 }
 ```
 
@@ -58,6 +59,11 @@ uv run --no-editable pytest
 ```bash
 uv run --no-editable trade-runner --config config.json --run-id run-001 --audit-dir runs
 ```
+
+## Available Strategies
+
+- `sma_cross` with params: `fast`, `slow`
+- `rsi_reversion` with params: `period`, `oversold`, `overbought`
 
 ## Dependency Management (uv)
 

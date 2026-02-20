@@ -6,5 +6,9 @@
   "max_order_qty": 1.0,
   "max_symbol_net_qty": 2.0,
   "max_strategy_net_qty": 1.0,
-  "strategy": "sma_cross"
+  "strategy": "sma_cross",
+  "strategy_params": {
+    "fast": 5,
+    "slow": 20
+  }
 }

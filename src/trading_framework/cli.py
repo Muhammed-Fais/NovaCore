@@ -29,7 +29,7 @@ def main() -> None:
     cfg = FrameworkConfig.load(args.config)
     run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     data_feed = CsvDataFeed(symbol=cfg.symbol, csv_path=cfg.data_path)
-    strategy = load_strategy(cfg.strategy)
+    strategy = load_strategy(cfg.strategy, cfg.strategy_params)
     portfolio = PortfolioState()
     audit_store = JsonlAuditStore(run_id=run_id, directory=args.audit_dir)
     lifecycle = OrderLifecycleManager(audit_store=audit_store)
@@ -58,6 +58,7 @@ def main() -> None:
 
     logging.info("Run complete. run_id=%s stats=%s", run_id, engine.stats)
     logging.info("Reconciliation report: %s", report)
+    logging.info("Portfolio snapshot: %s", portfolio.snapshot())
     logging.info("Audit log: %s", audit_store.path)
 
 
