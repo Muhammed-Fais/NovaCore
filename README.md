@@ -22,7 +22,7 @@ Algorithm-agnostic trading framework focused on production-grade separation of c
 1. Create and sync environment with `uv`:
 
 ```bash
-uv sync --extra dev
+uv sync --extra dev --no-editable
 ```
 
 2. Create config:
@@ -41,13 +41,13 @@ uv sync --extra dev
 3. Run:
 
 ```bash
-uv run trade-runner --config config.json
+uv run --no-editable trade-runner --config config.json
 ```
 
 4. Run tests:
 
 ```bash
-uv run pytest
+uv run --no-editable pytest
 ```
 
 ## Dependency Management (uv)
