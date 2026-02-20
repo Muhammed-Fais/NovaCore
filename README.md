@@ -19,10 +19,10 @@ Algorithm-agnostic trading framework focused on production-grade separation of c
 
 ## Quick Start
 
-1. Install in editable mode:
+1. Create and sync environment with `uv`:
 
 ```bash
-pip install -e .[dev]
+uv sync --extra dev
 ```
 
 2. Create config:
@@ -41,8 +41,21 @@ pip install -e .[dev]
 3. Run:
 
 ```bash
-trade-runner --config config.json
+uv run trade-runner --config config.json
 ```
+
+4. Run tests:
+
+```bash
+uv run pytest
+```
+
+## Dependency Management (uv)
+
+- Add runtime dependency: `uv add <package>`
+- Add dev dependency: `uv add --dev <package>`
+- Add optional MT5 dependency: `uv add --optional mt5 MetaTrader5`
+- Update lockfile: `uv lock`
 
 ## Engineering Notes
 
