@@ -26,6 +26,8 @@ dist/
 # Local secrets/config
 .env
 *.local
+config.strict.json
+runs/
 
 # Market data (local datasets; do not commit)
 data/

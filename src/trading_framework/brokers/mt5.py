@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from trading_framework.core.interfaces import BrokerAdapter
-from trading_framework.core.models import OrderRequest, OrderResult, Side
+from trading_framework.core.models import BrokerOpenOrder, OrderRequest, OrderResult, Side
 
 
 class MT5Broker(BrokerAdapter):
@@ -60,3 +60,20 @@ class MT5Broker(BrokerAdapter):
             filled_qty=float(getattr(result, "volume", order.quantity)),
             fill_price=float(getattr(result, "price", price)),
         )
+
+    def get_open_orders(self) -> list[BrokerOpenOrder]:
+        orders = self._mt5.orders_get()
+        if orders is None:
+            return []
+        snapshots: list[BrokerOpenOrder] = []
+        for item in orders:
+            side = Side.BUY if int(item.type) == int(self._mt5.ORDER_TYPE_BUY) else Side.SELL
+            snapshots.append(
+                BrokerOpenOrder(
+                    broker_order_id=str(item.ticket),
+                    symbol=str(item.symbol),
+                    side=side,
+                    quantity=float(item.volume_current),
+                )
+            )
+        return snapshots

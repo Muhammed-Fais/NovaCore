@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import logging
 
 from trading_framework.brokers.mt5 import MT5Broker
 from trading_framework.brokers.paper import PaperBroker
 from trading_framework.config import FrameworkConfig
+from trading_framework.core.audit import JsonlAuditStore
 from trading_framework.core.engine import TradingEngine
+from trading_framework.core.order_lifecycle import OrderLifecycleManager
 from trading_framework.core.portfolio import PortfolioState
+from trading_framework.core.reconciliation import Reconciler
 from trading_framework.data.csv_feed import CsvDataFeed
 from trading_framework.risk.basic import BasicRiskManager
 from trading_framework.strategy_loader import load_strategy
@@ -16,14 +20,20 @@ from trading_framework.strategy_loader import load_strategy
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run trading framework")
     parser.add_argument("--config", required=True, help="Path to JSON config")
+    parser.add_argument("--run-id", default=None, help="Optional run id for audit event store")
+    parser.add_argument("--audit-dir", default="runs", help="Directory for run audit JSONL files")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
     cfg = FrameworkConfig.load(args.config)
+    run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     data_feed = CsvDataFeed(symbol=cfg.symbol, csv_path=cfg.data_path)
     strategy = load_strategy(cfg.strategy)
     portfolio = PortfolioState()
+    audit_store = JsonlAuditStore(run_id=run_id, directory=args.audit_dir)
+    lifecycle = OrderLifecycleManager(audit_store=audit_store)
+    audit_store.append("run_started", {"run_id": run_id, "mode": cfg.mode, "symbol": cfg.symbol})
     risk = BasicRiskManager(
         max_order_qty=cfg.max_order_qty,
         portfolio=portfolio,
@@ -40,10 +50,15 @@ def main() -> None:
         broker=broker,
         default_order_qty=cfg.order_qty,
         portfolio=portfolio,
+        lifecycle=lifecycle,
     )
     engine.run()
+    report = Reconciler(lifecycle).reconcile_open_orders(broker.get_open_orders())
+    audit_store.append("run_finished", {"stats": engine.stats, "reconciliation": report})
 
-    logging.info("Run complete. Stats: %s", engine.stats)
+    logging.info("Run complete. run_id=%s stats=%s", run_id, engine.stats)
+    logging.info("Reconciliation report: %s", report)
+    logging.info("Audit log: %s", audit_store.path)
 
 
 if __name__ == "__main__":

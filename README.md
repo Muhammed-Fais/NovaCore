@@ -12,6 +12,9 @@ Algorithm-agnostic trading framework focused on production-grade separation of c
 - `core/models.py`: domain models.
 - `core/interfaces.py`: contracts for strategy/data/broker/risk.
 - `core/engine.py`: orchestration loop.
+- `core/order_lifecycle.py`: order state transitions.
+- `core/reconciliation.py`: framework-vs-broker open-order reconciliation.
+- `core/audit.py`: JSONL run event store.
 - `strategies/`: independent strategy modules.
 - `brokers/`: execution adapters.
 - `risk/`: risk controls.
@@ -48,6 +51,12 @@ uv run --no-editable trade-runner --config config.json
 
 ```bash
 uv run --no-editable pytest
+```
+
+5. Run with explicit run id/audit directory (optional):
+
+```bash
+uv run --no-editable trade-runner --config config.json --run-id run-001 --audit-dir runs
 ```
 
 ## Dependency Management (uv)

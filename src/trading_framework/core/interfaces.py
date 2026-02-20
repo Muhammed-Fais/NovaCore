@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Iterable, Protocol
 
-from trading_framework.core.models import MarketDataBar, OrderRequest, OrderResult, Signal
+from trading_framework.core.models import BrokerOpenOrder, MarketDataBar, OrderRequest, OrderResult, Signal
 
 
 class Strategy(Protocol):
@@ -22,6 +22,9 @@ class BrokerAdapter(ABC):
     @abstractmethod
     def place_order(self, order: OrderRequest) -> OrderResult:
         raise NotImplementedError
+
+    def get_open_orders(self) -> list[BrokerOpenOrder]:
+        return []
 
 
 class RiskManager(ABC):

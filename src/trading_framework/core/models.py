@@ -18,6 +18,14 @@ class SignalAction(str, Enum):
     EXIT_SHORT = "EXIT_SHORT"
 
 
+class OrderStatus(str, Enum):
+    CREATED = "CREATED"
+    SUBMITTED = "SUBMITTED"
+    REJECTED_RISK = "REJECTED_RISK"
+    REJECTED_BROKER = "REJECTED_BROKER"
+    FILLED = "FILLED"
+
+
 @dataclass(frozen=True)
 class MarketDataBar:
     symbol: str
@@ -65,3 +73,25 @@ class Position:
     symbol: str
     quantity: float
     avg_price: float
+
+
+@dataclass(frozen=True)
+class OrderRecord:
+    order_id: str
+    strategy_id: str
+    symbol: str
+    side: Side
+    requested_qty: float
+    status: OrderStatus
+    broker_order_id: str | None = None
+    filled_qty: float = 0.0
+    fill_price: float | None = None
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class BrokerOpenOrder:
+    broker_order_id: str
+    symbol: str
+    side: Side
+    quantity: float
